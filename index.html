@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parkland Vacant Sites | Cushman &amp; Wakefield Waterloo Region</title>
+<meta name="description" content="Map of Parkland vacant land, buildings and lease spaces across Ontario, with site details and Google Street View links.">
+<link rel="icon" type="image/png" href="cw-waterloo-logo.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+/* Cushman & Wakefield brand (Visual Identity Guidelines v3.0, 06.2024):
+   Indigo #1D1740 (primary), Blue #0093AD (secondary), Grey #545859, White.
+   No tints of Indigo or Red; red appears only in the logo. Body text 90% black.
+   Type: Gotham is the brand font; Arial is the approved substitute, used here. */
+:root{
+  --indigo:#1D1740; --blue:#0093AD; --blue12:#E0F2F5; --blue25:#BFE4EB;
+  --grey:#545859; --grey25:#D4D5D6; --grey12:#EAEBEB; --ink:#1A1A1A; --white:#fff; --side:380px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:15px/1.45 Arial,"Helvetica Neue",Helvetica,sans-serif;color:var(--ink);background:var(--white);display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Header: logo on white (as the guidelines require), indigo rule beneath */
+header{display:flex;align-items:center;gap:22px;padding:12px 24px;border-bottom:6px solid var(--indigo);background:var(--white);flex:none}
+header img{height:50px;width:auto;display:block}
+.htitle{border-left:1px solid var(--grey25);padding-left:22px}
+.htitle h1{margin:0;font-size:20px;font-weight:700;line-height:1.15;color:var(--indigo);text-transform:uppercase;letter-spacing:.02em}
+.htitle p{margin:3px 0 0;color:var(--grey);font-size:14px}
+.hstat{margin-left:auto;text-align:right;color:var(--grey);font-size:13px;line-height:1.2}
+.hstat b{display:block;color:var(--indigo);font-size:30px;font-weight:700}
+
+/* Layout */
+main{flex:1;display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:0}
+aside{display:flex;flex-direction:column;border-right:1px solid var(--grey25);min-height:0;background:var(--white)}
+.tools{padding:14px 16px 10px;border-bottom:1px solid var(--grey25);display:grid;gap:10px;background:var(--grey12)}
+.search{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--grey25);border-radius:2px;background:#fff;color:var(--ink)}
+.search:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;padding:7px 12px;border-radius:2px;border:1px solid var(--grey25);background:var(--white);color:var(--ink);cursor:pointer;min-height:34px}
+.chip[aria-pressed=true]{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.opts{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--grey)}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts input{accent-color:var(--indigo);width:16px;height:16px}
+.linkbtn{font:inherit;font-size:13px;font-weight:700;background:none;border:0;color:var(--blue);cursor:pointer;padding:4px 0}
+.linkbtn:hover{text-decoration:underline}
+
+.list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--grey12);cursor:pointer}
+.item:hover{background:var(--grey12)}
+.item.active{background:var(--blue12);box-shadow:inset 4px 0 0 var(--blue)}
+.item:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.num{width:24px;height:24px;border-radius:50%;background:var(--indigo);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.num.approx{background:#fff;color:var(--indigo);border:2px solid var(--indigo)}
+.addr{font-weight:700;line-height:1.25;color:var(--indigo)}
+.city{color:var(--grey);font-size:13px}
+.lst{font-size:13px;margin-top:4px;display:flex;justify-content:space-between;gap:10px}
+.lst span:last-child{color:var(--grey);white-space:nowrap}
+.empty{padding:24px 16px;color:var(--grey)}
+.legend{padding:10px 16px;border-top:1px solid var(--grey25);font-size:12px;color:var(--grey);display:flex;gap:16px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--indigo);display:inline-block}
+.dot.approx{background:#fff;border:2px solid var(--indigo)}
+
+#mapwrap{min-height:0;display:flex;flex-direction:column}
+#map{flex:1;min-height:0;width:100%;background:var(--grey12)}
+/* Street View panel: opens under the map when a site is selected */
+#sv{flex:0 0 55%;display:none;flex-direction:column;border-top:4px solid var(--indigo);background:#000;min-height:0}
+#mapwrap.svopen #sv{display:flex}
+.svbar{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:var(--indigo);color:#fff;font-size:14px}
+.svbar b{font-weight:700}
+.svbar span{color:var(--blue25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svbar .grow{flex:1}
+.svbar a{color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;padding:6px 8px}
+.svbar a:hover{text-decoration:underline}
+.svbar button{font:inherit;font-size:22px;line-height:1;background:none;border:0;color:#fff;cursor:pointer;width:36px;height:36px}
+.svbar button:focus-visible,.svbar a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#svframe{flex:1;width:100%;border:0;min-height:0}
+
+/* Markers */
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--indigo);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
+.pin i{transform:rotate(45deg);font-style:normal;color:#fff;font-size:11px;font-weight:700;font-family:Arial,sans-serif}
+.pin.approx{background:#fff;border-color:var(--indigo)}
+.pin.approx i{color:var(--indigo)}
+.pin.sel{background:var(--blue);border-color:#fff}
+.pin.sel i{color:#fff}
+.leaflet-tooltip.lbl{background:#fff;border:0;border-left:3px solid var(--indigo);border-radius:0;box-shadow:0 1px 4px rgba(0,0,0,.25);font:700 12px/1.2 Arial,sans-serif;color:var(--indigo);padding:4px 7px}
+.leaflet-tooltip.lbl::before{display:none}
+.nolabels .leaflet-tooltip.lbl{display:none}
+
+/* Popup */
+.leaflet-popup-content-wrapper{border-radius:2px;padding:0;overflow:hidden}
+.leaflet-popup-content{margin:0;width:300px!important;font-family:Arial,sans-serif}
+.pop-h{background:var(--indigo);color:#fff;padding:12px 40px 12px 16px}
+.pop-h h2{margin:0;font-size:17px;line-height:1.2}
+.pop-h p{margin:3px 0 0;font-size:13px;color:var(--blue25)}
+.pop-b{padding:10px 16px 14px}
+.rec{padding:8px 0;border-bottom:1px solid var(--grey12)}
+.rec:last-of-type{border-bottom:0}
+.rec dl{margin:0;display:grid;grid-template-columns:96px 1fr;gap:3px 8px;font-size:13px}
+.rec dt{color:var(--grey)}
+.rec dd{margin:0;font-weight:700;color:var(--ink)}
+.warn{font-size:12px;background:#FDF6E7;border-left:3px solid #F1B434;padding:6px 8px;margin:8px 0 2px;color:var(--ink)}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;text-align:center;padding:10px;border-radius:2px;font-weight:700;font-size:13px;text-decoration:none}
+.leaflet-container a.btn.primary{background:var(--indigo);color:#fff}
+.leaflet-container a.btn.primary:hover{background:var(--blue)}
+.leaflet-container a.btn.ghost{border:1px solid var(--indigo);color:var(--indigo)}
+.leaflet-container a.btn.ghost:hover{background:var(--blue12)}
+.leaflet-container a.leaflet-popup-close-button{color:#fff;top:8px;right:8px}
+
+@media (max-width:800px){
+  header{gap:12px;padding:10px 14px}
+  header img{height:36px}
+  .htitle{padding-left:12px}
+  .htitle h1{font-size:15px}
+  .htitle p{display:none}
+  .hstat b{font-size:22px}
+  html,body{height:auto}
+  body{min-height:100%}
+  main{display:flex;flex-direction:column}
+  #mapwrap{order:-1;height:55vh;flex:none}
+  #mapwrap.svopen{height:90vh}
+  #sv{flex-basis:50%}
+  #svaddr{display:none}
+  aside{border-right:0;border-top:1px solid var(--grey25)}
+  .list{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="cw-waterloo-logo.png" alt="Cushman &amp; Wakefield Waterloo Region">
+  <div class="htitle">
+    <h1>Parkland Vacant Sites</h1>
+    <p>Vacant land, buildings and lease spaces across Ontario</p>
+  </div>
+  <div class="hstat"><b id="count">0</b><span id="countsub">listings</span></div>
+</header>
+<main>
+  <aside>
+    <div class="tools">
+      <input id="q" class="search" type="search" placeholder="Search address, city or listing" aria-label="Search sites">
+      <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
+      <div class="opts">
+        <label><input type="checkbox" id="labels" checked> Address labels on map</label>
+        <button class="linkbtn" id="reset" type="button">Show all</button>
+      </div>
+    </div>
+    <ul class="list" id="list"></ul>
+    <div class="legend">
+      <span><i class="dot"></i>Matched to street address</span>
+      <span><i class="dot approx"></i>Approximate location</span>
+    </div>
+  </aside>
+  <div id="mapwrap">
+    <div id="map" aria-label="Map of sites"></div>
+    <section id="sv" aria-label="Street View">
+      <div class="svbar">
+        <b>Street View</b><span id="svaddr"></span><span class="grow"></span>
+        <a id="svext" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
+        <button type="button" id="svclose" aria-label="Close Street View">&times;</button>
+      </div>
+      <iframe id="svframe" title="Google Street View" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </section>
+  </div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="sites.js"></script>
+<script>
+{
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtAc = a => a == null || a === '' ? 'n/a' : Number(a).toFixed(3) + ' ac';
+
+// Category from the listing name
+const cat = s => /space|unit|leasable/i.test(s.listing) ? 'For lease'
+  : /building|shed/i.test(s.listing) ? 'Land & building' : 'Land';
+const CATS = ['All', 'Land', 'Land & building', 'For lease'];
+
+// Group listings that share the same address into one pin
+const groups = [];
+const byKey = new Map();
+SITES.forEach(s => {
+  const key = (s.street + '|' + s.city).toLowerCase();
+  let g = byKey.get(key);
+  if (!g) { g = { street: s.street, city: s.city, lat: s.lat, lng: s.lng, approx: !!s.approx, note: s.note || '', recs: [] }; byKey.set(key, g); groups.push(g); }
+  g.recs.push(s);
+});
+groups.forEach((g, i) => { g.id = i + 1; g.cats = new Set(g.recs.map(cat)); });
+
+// Street View: optional Google Maps Embed API key (free). Leave blank to use Google's keyless embed.
+const GOOGLE_EMBED_KEY = '';
+const svEmbed = g => GOOGLE_EMBED_KEY
+  ? `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(GOOGLE_EMBED_KEY)}&location=${g.lat},${g.lng}&fov=90`
+  : `https://www.google.com/maps?layer=c&cbll=${g.lat},${g.lng}&cbp=12,0,0,0,0&output=svembed`;
+const svUrl = g => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${g.lat},${g.lng}`;
+const gmUrl = g => g.approx
+  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.street + ', ' + g.city)}`
+  : `https://www.google.com/maps/search/?api=1&query=${g.lat},${g.lng}`;
+
+// Map
+const map = L.map('map', { zoomControl: true, preferCanvas: false });
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  maxZoom: 20, subdomains: 'abcd',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+}).addTo(map);
+
+const icon = (g, sel) => L.divIcon({
+  className: '', iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -26], tooltipAnchor: [12, -14],
+  html: `<div class="pin${g.approx ? ' approx' : ''}${sel ? ' sel' : ''}"><i>${g.id}</i></div>`
+});
+
+const popupHtml = g => `
+  <div class="pop-h"><h2>${esc(g.street)}</h2><p>${esc(g.city)}</p></div>
+  <div class="pop-b">
+    ${g.recs.map(r => `<div class="rec"><dl>
+      <dt>Listing</dt><dd>${esc(r.listing)}</dd>
+      <dt>Property size</dt><dd>${esc(fmtAc(r.acres))}</dd>
+      <dt>Type</dt><dd>${esc(cat(r))}</dd>
+    </dl></div>`).join('')}
+    ${g.approx ? `<div class="warn"><b>Approximate pin.</b> ${esc(g.note || 'The exact lot could not be matched')}. Check Street View before relying on it.</div>` : ''}
+    <div class="btns">
+      <a class="btn primary" href="#" data-sv="${g.id}">Show Street View</a>
+      <a class="btn ghost" href="${gmUrl(g)}" target="_blank" rel="noopener">Google Maps</a>
+    </div>
+  </div>`;
+
+let selected = null;
+groups.forEach(g => {
+  g.marker = L.marker([g.lat, g.lng], { icon: icon(g), title: g.street + ', ' + g.city, riseOnHover: true })
+    .bindPopup(popupHtml(g), { maxWidth: 320, autoPanPadding: [30, 30] })
+    .bindTooltip(g.street, { permanent: true, direction: 'right', className: 'lbl', interactive: false });
+  g.marker.on('click', () => select(g, false));
+  g.marker.on('popupclose', () => { if (selected === g) { select(null); } });
+});
+
+// Labels: only when zoomed in enough to read, and when the checkbox is on
+const mapEl = document.getElementById('map');
+const labelsBox = document.getElementById('labels');
+const syncLabels = () => mapEl.classList.toggle('nolabels', !labelsBox.checked || map.getZoom() < 9);
+map.on('zoomend', syncLabels);
+labelsBox.addEventListener('change', syncLabels);
+
+// Sidebar
+const listEl = document.getElementById('list');
+const qEl = document.getElementById('q');
+const chipsEl = document.getElementById('chips');
+let activeCat = 'All';
+chipsEl.innerHTML = CATS.map(c => `<button class="chip" type="button" aria-pressed="${c === 'All'}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+chipsEl.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  activeCat = b.dataset.c;
+  chipsEl.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render(true);
+});
+
+const visible = () => {
+  const q = qEl.value.trim().toLowerCase();
+  return groups.filter(g =>
+    (activeCat === 'All' || g.cats.has(activeCat)) &&
+    (!q || (g.street + ' ' + g.city + ' ' + g.recs.map(r => r.listing).join(' ')).toLowerCase().includes(q)));
+};
+
+function render(fit) {
+  const vis = visible();
+  const nl = vis.reduce((n, g) => n + g.recs.length, 0);
+  document.getElementById('count').textContent = nl;
+  document.getElementById('countsub').textContent = `listing${nl === 1 ? '' : 's'} at ${vis.length} location${vis.length === 1 ? '' : 's'}`;
+  groups.forEach(g => { const on = vis.includes(g); if (on && !map.hasLayer(g.marker)) g.marker.addTo(map); if (!on && map.hasLayer(g.marker)) map.removeLayer(g.marker); });
+  listEl.innerHTML = vis.length ? vis.map(g => `
+    <li class="item${selected === g ? ' active' : ''}" tabindex="0" data-id="${g.id}">
+      <span class="num${g.approx ? ' approx' : ''}">${g.id}</span>
+      <div><div class="addr">${esc(g.street)}</div><div class="city">${esc(g.city)}</div>
+        ${g.recs.map(r => `<div class="lst"><span>${esc(r.listing)}</span><span>${esc(fmtAc(r.acres))}</span></div>`).join('')}</div>
+    </li>`).join('') : '<li class="empty">No sites match your search.</li>';
+  if (fit && vis.length) fitTo(vis);
+  syncLabels();
+}
+
+function fitTo(list) {
+  const b = L.latLngBounds(list.map(g => [g.lat, g.lng]));
+  map.fitBounds(b, { padding: [40, 40], maxZoom: 15 });
+}
+
+function select(g, fly = true) {
+  if (selected && selected !== g) selected.marker.setIcon(icon(selected));
+  selected = g;
+  if (g) {
+    g.marker.setIcon(icon(g, true));
+    openSV(g);
+    if (fly && matchMedia('(max-width:800px)').matches) mapEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (fly) { map.flyTo([g.lat, g.lng], Math.max(map.getZoom(), 15), { duration: .6 }); map.once('moveend', () => g.marker.openPopup()); }
+  }
+  listEl.querySelectorAll('.item').forEach(li => li.classList.toggle('active', g && +li.dataset.id === g.id));
+  if (g) listEl.querySelector(`.item[data-id="${g.id}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+
+// Street View panel
+const wrap = document.getElementById('mapwrap');
+const svFrame = document.getElementById('svframe');
+let svFor = null;
+function openSV(g) {
+  document.getElementById('svaddr').textContent = g.street + ', ' + g.city;
+  document.getElementById('svext').href = svUrl(g);
+  if (svFor !== g) { svFrame.src = svEmbed(g); svFor = g; }
+  if (!wrap.classList.contains('svopen')) {
+    wrap.classList.add('svopen');
+    map.invalidateSize();
+    map.panTo([g.lat, g.lng], { animate: false });
+  }
+}
+function closeSV() {
+  wrap.classList.remove('svopen');
+  svFrame.removeAttribute('src'); svFor = null;
+  map.invalidateSize();
+}
+document.getElementById('svclose').addEventListener('click', closeSV);
+map.on('popupopen', e => {
+  const a = e.popup.getElement().querySelector('[data-sv]');
+  if (a) a.addEventListener('click', ev => { ev.preventDefault(); openSV(groups[+a.dataset.sv - 1]); });
+});
+
+listEl.addEventListener('click', e => { const li = e.target.closest('.item'); if (li) select(groups[+li.dataset.id - 1]); });
+listEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const li = e.target.closest('.item'); if (li) { e.preventDefault(); select(groups[+li.dataset.id - 1]); } } });
+qEl.addEventListener('input', () => render(true));
+document.getElementById('reset').addEventListener('click', () => {
+  qEl.value = ''; activeCat = 'All';
+  chipsEl.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === 'All'));
+  map.closePopup(); select(null); closeSV(); render(true);
+});
+
+render(true);
+}
+</script>
+</body>
+</html>
