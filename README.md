@@ -16,7 +16,7 @@ An interactive map of Parkland's vacant land, buildings and lease spaces across 
 | `sites.js` | The site data (one row per listing). Edit it to add, remove or move a site |
 | `cw-waterloo-logo.png` | Cushman & Wakefield Waterloo Region logo |
 
-The map library (Leaflet 1.9.4, open source) loads from unpkg.com, and the map tiles come from CARTO and OpenStreetMap.
+The map library (Leaflet 1.9.4, open source) loads from unpkg.com, the street map comes from OpenStreetMap and the satellite imagery from Esri. Neither needs an API key.
 
 ## Publish with GitHub Pages
 
