@@ -4,7 +4,7 @@ An interactive map of Parkland's vacant land, buildings and lease spaces across 
 
 - Each site has a numbered pin labelled with its street address.
 - Click a pin or a list item to see the listing name, address and property size.
-- Clicking a site also opens an interactive **Google Street View** panel under the map, inside the page. You can look around and move along the street there; **Open in Google Maps** opens the same view full screen in a new tab.
+- The site card shows an interactive **Google Street View** to the right of the property details. You can look around and move along the street there; **Open Street View full screen** opens the same view in a new tab. On phones, Street View sits under the details.
 - **Google Maps** in the site card opens the location in Google Maps.
 - You can search by address, city or listing, and filter by Land, Land & building, or For lease.
 

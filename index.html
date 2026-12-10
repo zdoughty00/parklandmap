@@ -65,18 +65,6 @@ aside{display:flex;flex-direction:column;border-right:1px solid var(--grey25);mi
 
 #mapwrap{min-height:0;display:flex;flex-direction:column}
 #map{flex:1;min-height:0;width:100%;background:var(--grey12)}
-/* Street View panel: opens under the map when a site is selected */
-#sv{flex:0 0 55%;display:none;flex-direction:column;border-top:4px solid var(--indigo);background:#000;min-height:0}
-#mapwrap.svopen #sv{display:flex}
-.svbar{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;background:var(--indigo);color:#fff;font-size:14px}
-.svbar b{font-weight:700}
-.svbar span{color:var(--blue25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.svbar .grow{flex:1}
-.svbar a{color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;padding:6px 8px}
-.svbar a:hover{text-decoration:underline}
-.svbar button{font:inherit;font-size:22px;line-height:1;background:none;border:0;color:#fff;cursor:pointer;width:36px;height:36px}
-.svbar button:focus-visible,.svbar a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-#svframe{flex:1;width:100%;border:0;min-height:0}
 
 /* Markers */
 .pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--indigo);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
@@ -91,7 +79,15 @@ aside{display:flex;flex-direction:column;border-right:1px solid var(--grey25);mi
 
 /* Popup */
 .leaflet-popup-content-wrapper{border-radius:2px;padding:0;overflow:hidden}
-.leaflet-popup-content{margin:0;width:300px!important;font-family:Arial,sans-serif}
+.leaflet-popup-content{margin:0;font-family:Arial,sans-serif}
+/* Card: header across the top, details on the left, Street View on the right */
+.pop{width:720px}
+.pop-row{display:flex;align-items:stretch}
+.pop-row .pop-b{flex:0 0 300px}
+.pop-sv{flex:1;display:flex;flex-direction:column;background:#000;min-height:280px}
+.pop-sv iframe{flex:1;width:100%;border:0;display:block;min-height:280px}
+.pop-sv a{display:block;padding:7px 10px;background:var(--indigo);color:#fff!important;font-size:12px;font-weight:700;text-decoration:none;text-align:right}
+.pop-sv a:hover{text-decoration:underline}
 .pop-h{background:var(--indigo);color:#fff;padding:12px 40px 12px 16px}
 .pop-h h2{margin:0;font-size:17px;line-height:1.2}
 .pop-h p{margin:3px 0 0;font-size:13px;color:var(--blue25)}
@@ -108,13 +104,21 @@ aside{display:flex;flex-direction:column;border-right:1px solid var(--grey25);mi
 .leaflet-container a.btn.primary:hover{background:var(--blue)}
 .leaflet-container a.btn.ghost{border:1px solid var(--indigo);color:var(--indigo)}
 .leaflet-container a.btn.ghost:hover{background:var(--blue12)}
-.leaflet-container a.leaflet-popup-close-button{color:#fff;top:8px;right:8px}
+.leaflet-container a.leaflet-popup-close-button{color:#fff;top:8px;right:8px;font-size:22px;width:28px;height:28px}
 .leaflet-control-layers{border-radius:2px;font:13px Arial,sans-serif;color:var(--ink)}
 .leaflet-control-layers-expanded{padding:6px 10px}
 .leaflet-control-layers label{display:block;padding:3px 0;cursor:pointer}
 .leaflet-control-layers input{accent-color:var(--indigo)}
 
+@media (max-width:1150px){
+  .pop{width:560px}
+  .pop-row .pop-b{flex-basis:260px}
+}
 @media (max-width:800px){
+  .pop{width:290px}
+  .pop-row{flex-direction:column}
+  .pop-row .pop-b{flex-basis:auto}
+  .pop-sv,.pop-sv iframe{min-height:200px}
   header{gap:12px;padding:10px 14px}
   header img{height:36px}
   .htitle{padding-left:12px}
@@ -124,10 +128,7 @@ aside{display:flex;flex-direction:column;border-right:1px solid var(--grey25);mi
   html,body{height:auto}
   body{min-height:100%}
   main{display:flex;flex-direction:column}
-  #mapwrap{order:-1;height:55vh;flex:none}
-  #mapwrap.svopen{height:90vh}
-  #sv{flex-basis:50%}
-  #svaddr{display:none}
+  #mapwrap{order:-1;height:75vh;flex:none}
   aside{border-right:0;border-top:1px solid var(--grey25)}
   .list{overflow:visible}
 }
@@ -160,14 +161,6 @@ aside{display:flex;flex-direction:column;border-right:1px solid var(--grey25);mi
   </aside>
   <div id="mapwrap">
     <div id="map" aria-label="Map of sites"></div>
-    <section id="sv" aria-label="Street View">
-      <div class="svbar">
-        <b>Street View</b><span id="svaddr"></span><span class="grow"></span>
-        <a id="svext" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
-        <button type="button" id="svclose" aria-label="Close Street View">&times;</button>
-      </div>
-      <iframe id="svframe" title="Google Street View" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    </section>
   </div>
 </main>
 
@@ -218,32 +211,38 @@ const satellite = L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}',
   maxZoom: 19,
   attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, Maxar, Earthstar Geographics, and the GIS user community'
 });
-L.control.layers({ 'Street map': streets, 'Satellite': satellite }, null, { position: 'topright', collapsed: false }).addTo(map);
+L.control.layers({ 'Street map': streets, 'Satellite': satellite }, null, { position: 'topright', collapsed: matchMedia('(max-width:800px)').matches }).addTo(map);
 
 const icon = (g, sel) => L.divIcon({
   className: '', iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -26], tooltipAnchor: [12, -14],
   html: `<div class="pin${g.approx ? ' approx' : ''}${sel ? ' sel' : ''}"><i>${g.id}</i></div>`
 });
 
-const popupHtml = g => `
+const popupHtml = g => `<div class="pop">
   <div class="pop-h"><h2>${esc(g.street)}</h2><p>${esc(g.city)}</p></div>
-  <div class="pop-b">
-    ${g.recs.map(r => `<div class="rec"><dl>
-      <dt>Listing</dt><dd>${esc(r.listing)}</dd>
-      <dt>Property size</dt><dd>${esc(fmtAc(r.acres))}</dd>
-      <dt>Type</dt><dd>${esc(cat(r))}</dd>
-    </dl></div>`).join('')}
-    ${g.approx ? `<div class="warn"><b>Approximate pin.</b> ${esc(g.note || 'The exact lot could not be matched')}. Check Street View before relying on it.</div>` : ''}
-    <div class="btns">
-      <a class="btn primary" href="#" data-sv="${g.id}">Show Street View</a>
-      <a class="btn ghost" href="${gmUrl(g)}" target="_blank" rel="noopener">Google Maps</a>
+  <div class="pop-row">
+    <div class="pop-b">
+      ${g.recs.map(r => `<div class="rec"><dl>
+        <dt>Listing</dt><dd>${esc(r.listing)}</dd>
+        <dt>Property size</dt><dd>${esc(fmtAc(r.acres))}</dd>
+        <dt>Type</dt><dd>${esc(cat(r))}</dd>
+      </dl></div>`).join('')}
+      ${g.approx ? `<div class="warn"><b>Approximate pin.</b> ${esc(g.note || 'The exact lot could not be matched')}. Check Street View before relying on it.</div>` : ''}
+      <div class="btns">
+        <a class="btn ghost" href="${gmUrl(g)}" target="_blank" rel="noopener">Google Maps</a>
+      </div>
     </div>
-  </div>`;
+    <div class="pop-sv">
+      <iframe src="${svEmbed(g)}" title="Google Street View of ${esc(g.street)}" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <a href="${svUrl(g)}" target="_blank" rel="noopener">Open Street View full screen &#8599;</a>
+    </div>
+  </div>
+</div>`;
 
 let selected = null;
 groups.forEach(g => {
   g.marker = L.marker([g.lat, g.lng], { icon: icon(g), title: g.street + ', ' + g.city, riseOnHover: true })
-    .bindPopup(popupHtml(g), { maxWidth: 320, autoPanPadding: [30, 30] })
+    .bindPopup(popupHtml(g), { maxWidth: 760, minWidth: 280, autoPanPadding: [20, 20] })
     .bindTooltip(g.street, { permanent: true, direction: 'right', className: 'lbl', interactive: false });
   g.marker.on('click', () => select(g, false));
   g.marker.on('popupclose', () => { if (selected === g) { select(null); } });
@@ -302,7 +301,6 @@ function select(g, fly = true) {
   selected = g;
   if (g) {
     g.marker.setIcon(icon(g, true));
-    openSV(g);
     if (fly && matchMedia('(max-width:800px)').matches) mapEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (fly) { map.flyTo([g.lat, g.lng], Math.max(map.getZoom(), 15), { duration: .6 }); map.once('moveend', () => g.marker.openPopup()); }
   }
@@ -310,38 +308,13 @@ function select(g, fly = true) {
   if (g) listEl.querySelector(`.item[data-id="${g.id}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
-// Street View panel
-const wrap = document.getElementById('mapwrap');
-const svFrame = document.getElementById('svframe');
-let svFor = null;
-function openSV(g) {
-  document.getElementById('svaddr').textContent = g.street + ', ' + g.city;
-  document.getElementById('svext').href = svUrl(g);
-  if (svFor !== g) { svFrame.src = svEmbed(g); svFor = g; }
-  if (!wrap.classList.contains('svopen')) {
-    wrap.classList.add('svopen');
-    map.invalidateSize();
-    map.panTo([g.lat, g.lng], { animate: false });
-  }
-}
-function closeSV() {
-  wrap.classList.remove('svopen');
-  svFrame.removeAttribute('src'); svFor = null;
-  map.invalidateSize();
-}
-document.getElementById('svclose').addEventListener('click', closeSV);
-map.on('popupopen', e => {
-  const a = e.popup.getElement().querySelector('[data-sv]');
-  if (a) a.addEventListener('click', ev => { ev.preventDefault(); openSV(groups[+a.dataset.sv - 1]); });
-});
-
 listEl.addEventListener('click', e => { const li = e.target.closest('.item'); if (li) select(groups[+li.dataset.id - 1]); });
 listEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const li = e.target.closest('.item'); if (li) { e.preventDefault(); select(groups[+li.dataset.id - 1]); } } });
 qEl.addEventListener('input', () => render(true));
 document.getElementById('reset').addEventListener('click', () => {
   qEl.value = ''; activeCat = 'All';
   chipsEl.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === 'All'));
-  map.closePopup(); select(null); closeSV(); render(true);
+  map.closePopup(); select(null); render(true);
 });
 
 render(true);

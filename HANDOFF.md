@@ -4,7 +4,7 @@ This is a static map site for Cushman & Wakefield Waterloo Region, showing 40 Pa
 
 ## Current state
 
-- `index.html`: the page. It uses Leaflet 1.9.4 from unpkg (with SRI hashes), an OpenStreetMap street basemap and Esri satellite imagery, neither of which needs an API key. It shows numbered pins labelled by street address, a sidebar with search and type filters, and popups with listing, acreage and type. An in-page Google Street View panel opens under the map when a site is clicked.
+- `index.html`: the page. It uses Leaflet 1.9.4 from unpkg (with SRI hashes), an OpenStreetMap street basemap and Esri satellite imagery, neither of which needs an API key. It shows numbered pins labelled by street address, a sidebar with search and type filters, and popups with listing, acreage and type. Each popup is a wide card: header across the top, details on the left and a live Google Street View iframe on the right (stacked on phones). The iframe exists only while the popup is open.
 - `sites.js`: `window.SITES = [...]`, one object per listing: `listing, street, city, acres, lat, lng`, plus optional `approx` and `note`. Listings that share the same street and city are grouped into one pin.
 - `cw-waterloo-logo.png`: the logo supplied by the user, with a transparent background.
 - `.nojekyll`: tells GitHub Pages to serve the files as-is.
@@ -42,4 +42,4 @@ The iframe uses Google's keyless embed: `https://www.google.com/maps?layer=c&cbl
 ```bash
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
-Click a list item. The map should zoom to the site, the popup should open, and the Street View panel should load. Then toggle Satellite.
+Click a list item. The map should zoom to the site, and the popup should open with Street View to the right of the details. Then toggle Satellite.
